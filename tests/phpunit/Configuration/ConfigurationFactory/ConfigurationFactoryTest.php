@@ -45,6 +45,7 @@ use Infection\Configuration\Entry\Logs;
 use Infection\Configuration\Entry\Mago;
 use Infection\Configuration\Entry\PhpStan;
 use Infection\Configuration\Entry\PhpUnit;
+use Infection\Configuration\Entry\Psalm;
 use Infection\Configuration\Entry\Source;
 use Infection\Configuration\Entry\StrykerConfig;
 use Infection\Configuration\PositionalArgumentsClassifier;
@@ -153,6 +154,7 @@ final class ConfigurationFactoryTest extends TestCase
             phpUnit: new PhpUnit(null, null),
             phpStan: new PhpStan(null, null),
             mago: new Mago(null, null),
+            psalm: new Psalm(null, null),
             ignoreMsiWithNoMutations: null,
             minMsi: null,
             minCoveredMsi: null,
@@ -171,7 +173,7 @@ final class ConfigurationFactoryTest extends TestCase
             debugTestFrameworkLogFile: null,
         );
 
-        $this->expectExceptionMessage('Expected one of: "phpstan", "mago", "debug". Got: "non-supported-static-analysis-tool"');
+        $this->expectExceptionMessage('Expected one of: "phpstan", "mago", "psalm", "debug". Got: "non-supported-static-analysis-tool"');
 
         $this
             ->createConfigurationFactory(
@@ -243,6 +245,7 @@ final class ConfigurationFactoryTest extends TestCase
             phpUnit: new PhpUnit(null, null),
             phpStan: new PhpStan(null, null),
             mago: new Mago(null, null),
+            psalm: new Psalm(null, null),
             ignoreMsiWithNoMutations: null,
             minMsi: null,
             minCoveredMsi: null,
@@ -315,6 +318,7 @@ final class ConfigurationFactoryTest extends TestCase
             phpUnit: new PhpUnit('/path/to', null),
             phpStan: new PhpStan('/path/to', null),
             mago: new Mago('/path/to', null),
+            psalm: new Psalm('/path/to', null),
             mutators: self::getDefaultMutators(),
             testFramework: TestFrameworkTypes::PHPUNIT,
             bootstrap: null,
@@ -359,7 +363,7 @@ final class ConfigurationFactoryTest extends TestCase
 
         yield 'minimal' => [$defaultScenario];
 
-        yield 'relative debug log file path' => [
+        yield 'relative test framework debug log path' => [
             $defaultScenario
                 ->withSchema($defaultSchemaBuilder->withDebugTestFrameworkLogFile('var/processes.jsonl'))
                 ->withExpected(
@@ -369,28 +373,28 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'debug events relative path' => [
+        yield 'relative debug events log path' => [
             $defaultScenario->forValueForDebugEventsLogFilePath(
                 debugEventsLogFilePathInConfig: 'var/debug-events.jsonl',
                 expectedDebugEventsLogFilePath: '/path/to/var/debug-events.jsonl',
             ),
         ];
 
-        yield 'debug events absolute path' => [
+        yield 'absolute debug events log path' => [
             $defaultScenario->forValueForDebugEventsLogFilePath(
                 debugEventsLogFilePathInConfig: '/var/debug-events.jsonl',
                 expectedDebugEventsLogFilePath: '/var/debug-events.jsonl',
             ),
         ];
 
-        yield 'debug events output stream' => [
+        yield 'output stream specified for the debug events log' => [
             $defaultScenario->forValueForDebugEventsLogFilePath(
                 debugEventsLogFilePathInConfig: 'php://output',
                 expectedDebugEventsLogFilePath: 'php://output',
             ),
         ];
 
-        yield 'null html file log path' => [
+        yield 'absolute HTML log path specified in the config only' => [
             $defaultScenario->forValueForHtmlLogFilePath(
                 htmlFileLogPathInConfig: '/path/to/from-config.html',
                 htmlFileLogPathFromCliOption: null,
@@ -398,15 +402,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'absolute html file log path' => [
-            $defaultScenario->forValueForHtmlLogFilePath(
-                htmlFileLogPathInConfig: '/path/to/from-config.html',
-                htmlFileLogPathFromCliOption: null,
-                expectedHtmlFileLogPath: '/path/to/from-config.html',
-            ),
-        ];
-
-        yield 'relative html file log path' => [
+        yield 'relative HTML log path specified in the config only' => [
             $defaultScenario->forValueForHtmlLogFilePath(
                 htmlFileLogPathInConfig: 'relative/path/to/from-config.html',
                 htmlFileLogPathFromCliOption: null,
@@ -414,7 +410,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'override html file log path from CLI option with existing path from config file' => [
+        yield 'different HTML log paths specified in the config and via CLI' => [
             $defaultScenario->forValueForHtmlLogFilePath(
                 htmlFileLogPathInConfig: '/from-config.html',
                 htmlFileLogPathFromCliOption: '/from-cli.html',
@@ -422,7 +418,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'set html file log path from CLI option when config file has no setting' => [
+        yield 'path to the HTML log specified via CLI only' => [
             $defaultScenario->forValueForHtmlLogFilePath(
                 htmlFileLogPathInConfig: null,
                 htmlFileLogPathFromCliOption: '/from-cli.html',
@@ -430,7 +426,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'null html file log path in config and CLI' => [
+        yield 'no HTML log path specified' => [
             $defaultScenario->forValueForHtmlLogFilePath(
                 htmlFileLogPathInConfig: null,
                 htmlFileLogPathFromCliOption: null,
@@ -438,7 +434,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'null text file log path with existing path from config file' => [
+        yield 'absolute text log path in the config only (filesystem root)' => [
             $defaultScenario
                 ->forValueForTextLogFilePath(
                     textFileLogPathInConfig: '/from-config.text',
@@ -447,7 +443,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'absolute text file log path' => [
+        yield 'absolute text log path in the config only (subdirectory)' => [
             $defaultScenario
                 ->forValueForTextLogFilePath(
                     textFileLogPathInConfig: '/path/to/from-config.text',
@@ -456,7 +452,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'relative text file log path' => [
+        yield 'relative text log path specified in the config only' => [
             $defaultScenario
                 ->forValueForTextLogFilePath(
                     textFileLogPathInConfig: 'relative/path/to/from-config.text',
@@ -465,7 +461,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'PHP output stream text file log path' => [
+        yield 'output stream specified for the text log in the config only' => [
             $defaultScenario
                 ->forValueForTextLogFilePath(
                     textFileLogPathInConfig: 'php://output',
@@ -474,7 +470,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'override text file log path from CLI option with existing path from config file' => [
+        yield 'different text log paths specified in the config and via CLI' => [
             $defaultScenario
                 ->forValueForTextLogFilePath(
                     textFileLogPathInConfig: '/from-config.text',
@@ -483,7 +479,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'set text file log path from CLI option when config file has no setting' => [
+        yield 'path to the text log specified via CLI only' => [
             $defaultScenario
                 ->forValueForTextLogFilePath(
                     textFileLogPathInConfig: null,
@@ -492,7 +488,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'null text file log path in config and CLI' => [
+        yield 'no text log path specified' => [
             $defaultScenario
                 ->forValueForTextLogFilePath(
                     textFileLogPathInConfig: null,
@@ -501,7 +497,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'override JSON file log path from CLI option with existing path from config file' => [
+        yield 'different JSON log paths specified in the config and via CLI' => [
             $defaultScenario->forValueForJsonLogFilePath(
                 jsonFileLogPathInConfig: '/from-config.json',
                 jsonFileLogPathFromCliOption: '/from-cli.json',
@@ -509,7 +505,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'set JSON file log path from CLI option when config file has no setting' => [
+        yield 'path to the JSON log specified via CLI only' => [
             $defaultScenario->forValueForJsonLogFilePath(
                 jsonFileLogPathInConfig: null,
                 jsonFileLogPathFromCliOption: '/from-cli.json',
@@ -517,7 +513,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'relative JSON file log path' => [
+        yield 'relative JSON log path specified in the config only' => [
             $defaultScenario->forValueForJsonLogFilePath(
                 jsonFileLogPathInConfig: 'relative/path/to/from-config.json',
                 jsonFileLogPathFromCliOption: null,
@@ -525,7 +521,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'null JSON file log path in config and CLI' => [
+        yield 'no JSON log path specified' => [
             $defaultScenario->forValueForJsonLogFilePath(
                 jsonFileLogPathInConfig: null,
                 jsonFileLogPathFromCliOption: null,
@@ -533,49 +529,49 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'null timeout' => [
+        yield 'no process timeout specified' => [
             $defaultScenario->forValueForTimeout(
                 schemaTimeout: null,
                 expectedTimeout: 10,
             ),
         ];
 
-        yield 'config timeout' => [
+        yield 'process timeout specified in the config' => [
             $defaultScenario->forValueForTimeout(
                 schemaTimeout: 20,
                 expectedTimeout: 20,
             ),
         ];
 
-        yield 'null tmp dir' => [
+        yield 'no temporary directory specified' => [
             $defaultScenario->forValueForTmpDir(
                 configTmpDir: null,
                 expectedTmpDir: Path::normalize(sys_get_temp_dir() . '/infection'),
             ),
         ];
 
-        yield 'empty tmp dir' => [
+        yield 'empty string as the temporary directory path' => [
             $defaultScenario->forValueForTmpDir(
                 configTmpDir: '',
                 expectedTmpDir: Path::normalize(sys_get_temp_dir() . '/infection'),
             ),
         ];
 
-        yield 'relative tmp dir path' => [
+        yield 'relative temporary directory path' => [
             $defaultScenario->forValueForTmpDir(
                 configTmpDir: 'relative/path/to/tmp',
                 expectedTmpDir: '/path/to/relative/path/to/tmp/infection',
             ),
         ];
 
-        yield 'absolute tmp dir path' => [
+        yield 'absolute temporary directory path' => [
             $defaultScenario->forValueForTmpDir(
                 configTmpDir: '/absolute/path/to/tmp',
                 expectedTmpDir: '/absolute/path/to/tmp/infection',
             ),
         ];
 
-        yield 'no existing base path for code coverage' => [
+        yield 'no existing coverage path' => [
             $defaultScenario->forValueForCoveragePath(
                 existingCoveragePath: null,
                 expectedSkipCoverage: false,
@@ -583,7 +579,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'absolute base path for code coverage' => [
+        yield 'absolute path to existing coverage' => [
             $defaultScenario->forValueForCoveragePath(
                 existingCoveragePath: '/path/to/coverage',
                 expectedSkipCoverage: true,
@@ -591,7 +587,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'relative base path for code coverage' => [
+        yield 'relative path to existing coverage' => [
             $defaultScenario->forValueForCoveragePath(
                 existingCoveragePath: 'relative/path/to/coverage',
                 expectedSkipCoverage: true,
@@ -599,28 +595,21 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'no PHPUnit config dir' => [
+        yield 'relative PHPUnit config directory' => [
             $defaultScenario->forValueForPhpUnitConfigDir(
                 phpUnitConfigDir: 'relative/path/to/phpunit/config',
                 expectedPhpUnitConfigDir: '/path/to/relative/path/to/phpunit/config',
             ),
         ];
 
-        yield 'relative PHPUnit config dir' => [
-            $defaultScenario->forValueForPhpUnitConfigDir(
-                phpUnitConfigDir: 'relative/path/to/phpunit/config',
-                expectedPhpUnitConfigDir: '/path/to/relative/path/to/phpunit/config',
-            ),
-        ];
-
-        yield 'absolute PHPUnit config dir' => [
+        yield 'absolute PHPUnit config directory' => [
             $defaultScenario->forValueForPhpUnitConfigDir(
                 phpUnitConfigDir: '/path/to/phpunit/config',
                 expectedPhpUnitConfigDir: '/path/to/phpunit/config',
             ),
         ];
 
-        yield 'progress in non-CI environment' => [
+        yield 'no progress preference specified outside CI' => [
             $defaultScenario->forValueForNoProgress(
                 ciDetected: false,
                 noProgress: false,
@@ -629,7 +618,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'progress in CI environment' => [
+        yield 'no progress preference specified in CI' => [
             $defaultScenario->forValueForNoProgress(
                 ciDetected: true,
                 noProgress: false,
@@ -638,7 +627,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'forced progress in CI environment' => [
+        yield 'progress explicitly enabled via CLI in CI' => [
             $defaultScenario->forValueForNoProgress(
                 ciDetected: true,
                 noProgress: false,
@@ -647,7 +636,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'no progress in non-CI environment' => [
+        yield 'progress explicitly disabled via CLI outside CI' => [
             $defaultScenario->forValueForNoProgress(
                 ciDetected: false,
                 noProgress: true,
@@ -656,7 +645,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'no progress in CI environment' => [
+        yield 'progress explicitly disabled via CLI in CI' => [
             $defaultScenario->forValueForNoProgress(
                 ciDetected: true,
                 noProgress: true,
@@ -665,7 +654,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Github Actions annotation disabled, not logged in non-Github Actions environment' => [
+        yield 'outside GitHub Actions with annotations disabled in the config and via CLI' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: false,
                 githubActionsDetected: false,
@@ -674,7 +663,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Github Actions annotation disabled, not logged in Github Actions environment' => [
+        yield 'in GitHub Actions with annotations disabled in the config and via CLI' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: false,
                 githubActionsDetected: true,
@@ -683,7 +672,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Github Actions annotation not provided, not logged in non-Github Actions environment' => [
+        yield 'outside GitHub Actions with annotations disabled in the config only' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: null,
                 githubActionsDetected: false,
@@ -692,7 +681,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Github Actions annotation not provided, logged in Github Actions environment' => [
+        yield 'in GitHub Actions with annotations disabled in the config only' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: null,
                 githubActionsDetected: true,
@@ -701,7 +690,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Github Actions annotation enabled, logged in non-Github Actions environment' => [
+        yield 'outside GitHub Actions with annotations disabled in the config and enabled via CLI' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: true,
                 githubActionsDetected: false,
@@ -710,7 +699,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Github Actions annotation enabled, logged in Github Actions environment' => [
+        yield 'in GitHub Actions with annotations disabled in the config and enabled via CLI' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: true,
                 githubActionsDetected: true,
@@ -719,7 +708,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'CLI disables GitHub annotations enabled in the config outside GitHub Actions' => [
+        yield 'outside GitHub Actions with annotations enabled in the config and disabled via CLI' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: false,
                 githubActionsDetected: false,
@@ -728,7 +717,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'CLI disables GitHub annotations enabled in the config in GitHub Actions' => [
+        yield 'in GitHub Actions with annotations enabled in the config and disabled via CLI' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: false,
                 githubActionsDetected: true,
@@ -737,7 +726,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Config enables GitHub annotations outside GitHub Actions' => [
+        yield 'outside GitHub Actions with annotations enabled in the config only' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: null,
                 githubActionsDetected: false,
@@ -746,7 +735,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'Config enables GitHub annotations in GitHub Actions' => [
+        yield 'in GitHub Actions with annotations enabled in the config only' => [
             $defaultScenario->forValueForGithubActionsDetected(
                 inputUseGitHubAnnotationsLogger: null,
                 githubActionsDetected: true,
@@ -755,7 +744,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'null GitLab file log path with existing path from config file' => [
+        yield 'absolute GitLab log path in the config only (filesystem root)' => [
             $defaultScenario->forValueForGitlabLogger(
                 gitlabFileLogPathInConfig: '/from-config.json',
                 gitlabFileLogPathFromCliOption: null,
@@ -763,7 +752,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'absolute GitLab file log path' => [
+        yield 'absolute GitLab log path in the config only (subdirectory)' => [
             $defaultScenario->forValueForGitlabLogger(
                 gitlabFileLogPathInConfig: '/path/to/from-config.json',
                 gitlabFileLogPathFromCliOption: null,
@@ -771,7 +760,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'relative GitLab file log path' => [
+        yield 'relative GitLab log path specified in the config only' => [
             $defaultScenario->forValueForGitlabLogger(
                 gitlabFileLogPathInConfig: 'relative/path/to/from-config.json',
                 gitlabFileLogPathFromCliOption: null,
@@ -779,7 +768,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'override GitLab file log path from CLI option with existing path from config file' => [
+        yield 'different GitLab log paths specified in the config and via CLI' => [
             $defaultScenario->forValueForGitlabLogger(
                 gitlabFileLogPathInConfig: '/from-config.json',
                 gitlabFileLogPathFromCliOption: '/from-cli.json',
@@ -787,7 +776,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'set GitLab file log path from CLI option when config file has no setting' => [
+        yield 'path to the GitLab log specified via CLI only' => [
             $defaultScenario->forValueForGitlabLogger(
                 gitlabFileLogPathInConfig: null,
                 gitlabFileLogPathFromCliOption: '/from-cli.json',
@@ -795,7 +784,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'null GitLab file log path in config and CLI' => [
+        yield 'no GitLab log path specified' => [
             $defaultScenario->forValueForGitlabLogger(
                 gitlabFileLogPathInConfig: null,
                 gitlabFileLogPathFromCliOption: null,
@@ -803,7 +792,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignoreMsiWithNoMutations not specified in schema and true in input' => [
+        yield 'ignoring MSI without mutations enabled via CLI only' => [
             $defaultScenario->forValueForIgnoreMsiWithNoMutations(
                 ignoreMsiWithNoMutationsFromSchemaConfiguration: null,
                 ignoreMsiWithNoMutationsFromInput: true,
@@ -811,7 +800,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignoreMsiWithNoMutations not specified in schema and false in input' => [
+        yield 'ignoring MSI without mutations disabled via CLI only' => [
             $defaultScenario->forValueForIgnoreMsiWithNoMutations(
                 ignoreMsiWithNoMutationsFromSchemaConfiguration: null,
                 ignoreMsiWithNoMutationsFromInput: false,
@@ -819,7 +808,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignoreMsiWithNoMutations true in schema and not specified in input' => [
+        yield 'ignoring MSI without mutations enabled in the config only' => [
             $defaultScenario->forValueForIgnoreMsiWithNoMutations(
                 ignoreMsiWithNoMutationsFromSchemaConfiguration: true,
                 ignoreMsiWithNoMutationsFromInput: null,
@@ -827,7 +816,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignoreMsiWithNoMutations false in schema and not specified in input' => [
+        yield 'ignoring MSI without mutations disabled in the config only' => [
             $defaultScenario->forValueForIgnoreMsiWithNoMutations(
                 ignoreMsiWithNoMutationsFromSchemaConfiguration: false,
                 ignoreMsiWithNoMutationsFromInput: null,
@@ -835,7 +824,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignoreMsiWithNoMutations true in schema and false in input' => [
+        yield 'ignoring MSI without mutations enabled in the config and disabled via CLI' => [
             $defaultScenario->forValueForIgnoreMsiWithNoMutations(
                 ignoreMsiWithNoMutationsFromSchemaConfiguration: true,
                 ignoreMsiWithNoMutationsFromInput: false,
@@ -843,7 +832,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignoreMsiWithNoMutations false in schema and true in input' => [
+        yield 'ignoring MSI without mutations disabled in the config and enabled via CLI' => [
             $defaultScenario->forValueForIgnoreMsiWithNoMutations(
                 ignoreMsiWithNoMutationsFromSchemaConfiguration: false,
                 ignoreMsiWithNoMutationsFromInput: true,
@@ -851,7 +840,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minMsi not specified in schema and not specified in input' => [
+        yield 'no minimum MSI specified' => [
             $defaultScenario->forValueForMinMsi(
                 minMsiFromSchemaConfiguration: null,
                 minMsiFromInput: null,
@@ -859,7 +848,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minMsi specified in schema and not specified in input' => [
+        yield 'minimum MSI specified in the config only' => [
             $defaultScenario->forValueForMinMsi(
                 minMsiFromSchemaConfiguration: 33.3,
                 minMsiFromInput: null,
@@ -867,7 +856,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minMsi not specified in schema and specified in input' => [
+        yield 'minimum MSI specified via CLI only' => [
             $defaultScenario->forValueForMinMsi(
                 minMsiFromSchemaConfiguration: null,
                 minMsiFromInput: 21.2,
@@ -875,7 +864,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minMsi specified in schema and specified in input' => [
+        yield 'different minimum MSI values specified in the config and via CLI' => [
             $defaultScenario->forValueForMinMsi(
                 minMsiFromSchemaConfiguration: 33.3,
                 minMsiFromInput: 21.2,
@@ -883,7 +872,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'dotsPerRow not specified in schema and not specified in input' => [
+        yield 'wide terminal with no limit specified for dots per row' => [
             $defaultScenario->forValueForDotsPerRow(
                 dotsPerRowFromSchemaConfiguration: null,
                 dotsPerRowFromInput: null,
@@ -892,7 +881,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'dotsPerRow specified in schema and not specified in input' => [
+        yield 'fixed number of dots per row specified in the config only' => [
             $defaultScenario->forValueForDotsPerRow(
                 dotsPerRowFromSchemaConfiguration: 80,
                 dotsPerRowFromInput: null,
@@ -901,7 +890,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'a numeric dotsPerRow from input can exceed the terminal width' => [
+        yield 'more dots per row specified via CLI than fit in the terminal' => [
             $defaultScenario->forValueForDotsPerRow(
                 dotsPerRowFromSchemaConfiguration: null,
                 dotsPerRowFromInput: 120,
@@ -910,7 +899,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'dotsPerRow specified in schema and specified in input' => [
+        yield 'different fixed numbers of dots per row specified in the config and via CLI' => [
             $defaultScenario->forValueForDotsPerRow(
                 dotsPerRowFromSchemaConfiguration: 80,
                 dotsPerRowFromInput: 20,
@@ -919,7 +908,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'dotsPerRow set to max in schema' => [
+        yield 'full terminal width for progress dots specified in the config only' => [
             $defaultScenario->forValueForDotsPerRow(
                 dotsPerRowFromSchemaConfiguration: 'max',
                 dotsPerRowFromInput: null,
@@ -928,7 +917,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'the default dotsPerRow remains 50 on a narrow terminal' => [
+        yield 'narrow terminal with no limit specified for dots per row' => [
             $defaultScenario->forValueForDotsPerRow(
                 dotsPerRowFromSchemaConfiguration: null,
                 dotsPerRowFromInput: null,
@@ -937,7 +926,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'max in input overrides a numeric limit in the schema' => [
+        yield 'fixed number of dots per row in the config and full terminal width via CLI' => [
             $defaultScenario->forValueForDotsPerRow(
                 dotsPerRowFromSchemaConfiguration: 20,
                 dotsPerRowFromInput: 'max',
@@ -946,7 +935,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'thread count not specified in schema and not specified in input, auto-detected from 1 CPU core stays at minimum of 1' => [
+        yield 'no thread count specified on one core' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: null,
                 inputThreadCount: null,
@@ -955,7 +944,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'thread count not specified in schema and not specified in input, auto-detected from 2 CPU cores is 1' => [
+        yield 'no thread count specified on two cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: null,
                 inputThreadCount: null,
@@ -964,7 +953,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'thread count not specified in schema and not specified in input, 80% of 5 CPU cores is 4' => [
+        yield 'no thread count specified on five cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: null,
                 inputThreadCount: null,
@@ -973,7 +962,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'thread count not specified in schema and not specified in input, 80% of 8 CPU cores rounds down to 6' => [
+        yield 'no thread count specified on eight cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: null,
                 inputThreadCount: null,
@@ -982,7 +971,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'max thread count in input with 1 CPU core overrides schema' => [
+        yield 'fixed thread count in the config and maximum thread count via CLI on one core' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 4,
                 inputThreadCount: 'max',
@@ -991,7 +980,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'max thread count in input with 2 CPU cores overrides schema' => [
+        yield 'fixed thread count in the config and maximum thread count via CLI on two cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 4,
                 inputThreadCount: 'max',
@@ -1000,7 +989,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'max thread count in input with 8 CPU cores overrides schema' => [
+        yield 'fixed thread count in the config and maximum thread count via CLI on eight cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 4,
                 inputThreadCount: 'max',
@@ -1009,7 +998,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'max thread count in schema with 8 CPU cores is 7' => [
+        yield 'maximum thread count specified in the config only on eight cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 'max',
                 inputThreadCount: null,
@@ -1018,7 +1007,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'auto thread count in input with 1 CPU core overrides schema' => [
+        yield 'fixed thread count in the config and automatic thread count via CLI on one core' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 4,
                 inputThreadCount: 'auto',
@@ -1027,7 +1016,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'auto thread count in input with 2 CPU cores overrides schema' => [
+        yield 'fixed thread count in the config and automatic thread count via CLI on two cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 4,
                 inputThreadCount: 'auto',
@@ -1036,7 +1025,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'auto thread count in input with 8 CPU cores overrides schema' => [
+        yield 'maximum thread count in the config and automatic thread count via CLI on eight cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 'max',
                 inputThreadCount: 'auto',
@@ -1045,7 +1034,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'auto thread count in schema with 8 CPU cores is 6' => [
+        yield 'automatic thread count specified in the config only on eight cores' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 'auto',
                 inputThreadCount: null,
@@ -1054,7 +1043,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'thread count specified in schema and not specified in input' => [
+        yield 'fixed thread count specified in the config only' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 4,
                 inputThreadCount: null,
@@ -1063,7 +1052,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'thread count not specified in schema and specified in input' => [
+        yield 'fixed thread count specified via CLI only' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: null,
                 inputThreadCount: 4,
@@ -1072,7 +1061,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'thread count specified in schema and specified in input (CLI takes priority)' => [
+        yield 'different fixed thread counts specified in the config and via CLI' => [
             $defaultScenario->forValueForThreadCount(
                 schemaThreads: 2,
                 inputThreadCount: 4,
@@ -1081,7 +1070,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minCoveredMsi not specified in schema and not specified in input' => [
+        yield 'no minimum covered MSI specified' => [
             $defaultScenario->forValueForMinCoveredMsi(
                 minCoveredMsiFromSchemaConfiguration: null,
                 minCoveredMsiFromInput: null,
@@ -1089,7 +1078,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minCoveredMsi specified in schema and not specified in input' => [
+        yield 'minimum covered MSI specified in the config only' => [
             $defaultScenario->forValueForMinCoveredMsi(
                 minCoveredMsiFromSchemaConfiguration: 33.3,
                 minCoveredMsiFromInput: null,
@@ -1097,7 +1086,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minCoveredMsi not specified in schema and specified in input' => [
+        yield 'minimum covered MSI specified via CLI only' => [
             $defaultScenario->forValueForMinCoveredMsi(
                 minCoveredMsiFromSchemaConfiguration: null,
                 minCoveredMsiFromInput: 21.2,
@@ -1105,7 +1094,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'minCoveredMsi specified in schema and specified in input' => [
+        yield 'different minimum covered MSI values specified in the config and via CLI' => [
             $defaultScenario->forValueForMinCoveredMsi(
                 minCoveredMsiFromSchemaConfiguration: 33.3,
                 minCoveredMsiFromInput: 21.2,
@@ -1113,7 +1102,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'timeoutsAsEscaped not specified in schema and false in input' => [
+        yield 'counting timeouts as escaped disabled via CLI only' => [
             $defaultScenario->forValueForTimeoutsAsEscaped(
                 timeoutsAsEscapedFromSchemaConfiguration: null,
                 timeoutsAsEscapedFromInput: false,
@@ -1121,7 +1110,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'timeoutsAsEscaped not specified in schema and true in input' => [
+        yield 'counting timeouts as escaped enabled via CLI only' => [
             $defaultScenario->forValueForTimeoutsAsEscaped(
                 timeoutsAsEscapedFromSchemaConfiguration: null,
                 timeoutsAsEscapedFromInput: true,
@@ -1129,7 +1118,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'timeoutsAsEscaped false in schema and false in input' => [
+        yield 'counting timeouts as escaped disabled in the config and via CLI' => [
             $defaultScenario->forValueForTimeoutsAsEscaped(
                 timeoutsAsEscapedFromSchemaConfiguration: false,
                 timeoutsAsEscapedFromInput: false,
@@ -1137,7 +1126,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'timeoutsAsEscaped true in schema and false in input' => [
+        yield 'counting timeouts as escaped enabled in the config and disabled via CLI' => [
             $defaultScenario->forValueForTimeoutsAsEscaped(
                 timeoutsAsEscapedFromSchemaConfiguration: true,
                 timeoutsAsEscapedFromInput: false,
@@ -1145,7 +1134,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'timeoutsAsEscaped false in schema and true in input' => [
+        yield 'counting timeouts as escaped disabled in the config and enabled via CLI' => [
             $defaultScenario->forValueForTimeoutsAsEscaped(
                 timeoutsAsEscapedFromSchemaConfiguration: false,
                 timeoutsAsEscapedFromInput: true,
@@ -1153,7 +1142,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'timeoutsAsEscaped true in schema and true in input' => [
+        yield 'counting timeouts as escaped enabled in the config and via CLI' => [
             $defaultScenario->forValueForTimeoutsAsEscaped(
                 timeoutsAsEscapedFromSchemaConfiguration: true,
                 timeoutsAsEscapedFromInput: true,
@@ -1161,7 +1150,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'maxTimeouts not specified in schema and not specified in input' => [
+        yield 'no limit on the number of timeouts specified' => [
             $defaultScenario->forValueForMaxTimeouts(
                 maxTimeoutsFromSchemaConfiguration: null,
                 maxTimeoutsFromInput: null,
@@ -1169,7 +1158,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'maxTimeouts specified in schema and not specified in input' => [
+        yield 'limit on the number of timeouts specified in the config only' => [
             $defaultScenario->forValueForMaxTimeouts(
                 maxTimeoutsFromSchemaConfiguration: 10,
                 maxTimeoutsFromInput: null,
@@ -1177,7 +1166,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'maxTimeouts not specified in schema and specified in input' => [
+        yield 'limit on the number of timeouts specified via CLI only' => [
             $defaultScenario->forValueForMaxTimeouts(
                 maxTimeoutsFromSchemaConfiguration: null,
                 maxTimeoutsFromInput: 5,
@@ -1185,7 +1174,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'maxTimeouts specified in schema and specified in input' => [
+        yield 'different limits on the number of timeouts specified in the config and via CLI' => [
             $defaultScenario->forValueForMaxTimeouts(
                 maxTimeoutsFromSchemaConfiguration: 10,
                 maxTimeoutsFromInput: 5,
@@ -1193,7 +1182,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'no static analysis tool' => [
+        yield 'no static analysis tool specified' => [
             $defaultScenario->forValueForStaticAnalysisTool(
                 configStaticAnalysisTool: null,
                 inputStaticAnalysisTool: null,
@@ -1201,7 +1190,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'static analysis tool from config' => [
+        yield 'static analysis tool specified in the config only' => [
             $defaultScenario->forValueForStaticAnalysisTool(
                 configStaticAnalysisTool: 'phpstan',
                 inputStaticAnalysisTool: null,
@@ -1209,7 +1198,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'static analysis tool from input' => [
+        yield 'static analysis tool specified via CLI only' => [
             $defaultScenario->forValueForStaticAnalysisTool(
                 configStaticAnalysisTool: null,
                 inputStaticAnalysisTool: 'phpstan',
@@ -1217,7 +1206,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'static analysis tool from config & input' => [
+        yield 'same static analysis tool specified in the config and via CLI' => [
             $defaultScenario->forValueForStaticAnalysisTool(
                 configStaticAnalysisTool: 'phpstan',
                 inputStaticAnalysisTool: 'phpstan',
@@ -1225,7 +1214,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'no test framework' => [
+        yield 'no test framework specified' => [
             $defaultScenario->forValueForTestFramework(
                 configTestFramework: null,
                 inputTestFramework: null,
@@ -1234,7 +1223,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework from config' => [
+        yield 'test framework specified in the config only' => [
             $defaultScenario->forValueForTestFramework(
                 configTestFramework: 'phpspec',
                 inputTestFramework: null,
@@ -1243,7 +1232,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework from input' => [
+        yield 'test framework specified via CLI only' => [
             $defaultScenario->forValueForTestFramework(
                 configTestFramework: null,
                 inputTestFramework: 'phpspec',
@@ -1252,7 +1241,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework from config & input' => [
+        yield 'different test frameworks specified in the config and via CLI' => [
             $defaultScenario->forValueForTestFramework(
                 configTestFramework: 'phpunit',
                 inputTestFramework: 'phpspec',
@@ -1261,7 +1250,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test no test PHP options' => [
+        yield 'no initial test PHP options specified' => [
             $defaultScenario->forValueForInitialTestsPhpOptions(
                 configInitialTestsPhpOptions: null,
                 inputInitialTestsPhpOptions: null,
@@ -1269,7 +1258,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test test PHP options from config' => [
+        yield 'initial test PHP options specified in the config only' => [
             $defaultScenario->forValueForInitialTestsPhpOptions(
                 configInitialTestsPhpOptions: '-d zend_extension=xdebug.so',
                 inputInitialTestsPhpOptions: null,
@@ -1277,7 +1266,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test test PHP options from input' => [
+        yield 'initial test PHP options specified via CLI only' => [
             $defaultScenario->forValueForInitialTestsPhpOptions(
                 configInitialTestsPhpOptions: null,
                 inputInitialTestsPhpOptions: '-d zend_extension=xdebug.so',
@@ -1285,7 +1274,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test test PHP options from config & input' => [
+        yield 'different initial test PHP options specified in the config and via CLI' => [
             $defaultScenario->forValueForInitialTestsPhpOptions(
                 configInitialTestsPhpOptions: '-d zend_extension=another_xdebug.so',
                 inputInitialTestsPhpOptions: '-d zend_extension=xdebug.so',
@@ -1293,7 +1282,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test no framework PHP options' => [
+        yield 'no extra PHPUnit options specified' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: null,
@@ -1302,7 +1291,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from config' => [
+        yield 'debugging for PHPUnit enabled in the config only' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: '--debug',
@@ -1311,7 +1300,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from config are normalized for PHPUnit' => [
+        yield 'first of two PHPUnit options missing leading dashes in the config' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: 'debug --stop-on-failure',
@@ -1320,7 +1309,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input' => [
+        yield 'debugging for PHPUnit enabled via CLI only' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: null,
@@ -1329,7 +1318,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input are normalized for PHPUnit' => [
+        yield 'two long PHPUnit options specified via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: null,
@@ -1338,7 +1327,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input are normalized for PHPUnit (missing leading dashes)' => [
+        yield 'both PHPUnit options missing leading dashes via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: null,
@@ -1347,7 +1336,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input for PHPUnit with short option' => [
+        yield 'short PHPUnit option followed by other options via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: null,
@@ -1357,7 +1346,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input for PHPUnit with spaces' => [
+        yield 'quoted PHPUnit filter containing spaces via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: null,
@@ -1366,7 +1355,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from config & input' => [
+        yield 'different PHPUnit options specified in the config and via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpunit',
                 configTestFrameworkExtraOptions: '--stop-on-failure',
@@ -1375,7 +1364,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from config with another test framework' => [
+        yield 'debugging for phpspec enabled in the config only' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpspec',
                 configTestFrameworkExtraOptions: '--debug',
@@ -1384,7 +1373,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from config are not normalized for another test framework' => [
+        yield 'first of two phpspec options missing leading dashes in the config' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpspec',
                 configTestFrameworkExtraOptions: 'debug --stop-on-failure',
@@ -1393,7 +1382,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input are not normalized for another test framework' => [
+        yield 'first of two phpspec options missing leading dashes via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpspec',
                 configTestFrameworkExtraOptions: null,
@@ -1402,7 +1391,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input are normalized for another test framework (missing leading dashes)' => [
+        yield 'both phpspec options missing leading dashes via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpspec',
                 configTestFrameworkExtraOptions: null,
@@ -1411,7 +1400,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input for another test framework with short option' => [
+        yield 'short phpspec option followed by other options via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpspec',
                 configTestFrameworkExtraOptions: null,
@@ -1420,7 +1409,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test framework PHP options from input for another test framework with spaces' => [
+        yield 'quoted phpspec filter containing spaces via CLI' => [
             $defaultScenario->forValueForTestFrameworkExtraOptions(
                 configTestFramework: 'phpspec',
                 configTestFrameworkExtraOptions: null,
@@ -1429,7 +1418,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test no static analysis tool options' => [
+        yield 'no static analysis options specified' => [
             $defaultScenario->forValueForStaticAnalysisToolOptions(
                 configStaticAnalysisToolOptions: null,
                 inputStaticAnalysisToolOptions: null,
@@ -1437,7 +1426,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test static analysis tool options from config' => [
+        yield 'static analysis options specified in the config only' => [
             $defaultScenario->forValueForStaticAnalysisToolOptions(
                 configStaticAnalysisToolOptions: '--memory-limit=-1',
                 inputStaticAnalysisToolOptions: null,
@@ -1445,7 +1434,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test static analysis tool options from input' => [
+        yield 'static analysis options specified via CLI only' => [
             $defaultScenario->forValueForStaticAnalysisToolOptions(
                 configStaticAnalysisToolOptions: null,
                 inputStaticAnalysisToolOptions: '--memory-limit=-1',
@@ -1453,7 +1442,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'test static analysis tool options from config & input' => [
+        yield 'different static analysis options specified in the config and via CLI' => [
             $defaultScenario->forValueForStaticAnalysisToolOptions(
                 configStaticAnalysisToolOptions: '--level=max',
                 inputStaticAnalysisToolOptions: '--memory-limit=-1',
@@ -1461,7 +1450,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'PHPUnit test framework' => [
+        yield 'test framework key set to "phpunit" in the config' => [
             $defaultScenario->forValueForTestFrameworkKey(
                 configTestFramework: 'phpunit',
                 inputTestFrameworkExtraOptions: '--debug',
@@ -1469,7 +1458,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'phpSpec test framework' => [
+        yield 'test framework key set to "phpspec" in the config' => [
             $defaultScenario->forValueForTestFrameworkKey(
                 configTestFramework: 'phpspec',
                 inputTestFrameworkExtraOptions: '--debug',
@@ -1477,7 +1466,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'codeception test framework' => [
+        yield 'test framework key set to "codeception" in the config' => [
             $defaultScenario->forValueForTestFrameworkKey(
                 configTestFramework: 'codeception',
                 inputTestFrameworkExtraOptions: '--debug',
@@ -1485,7 +1474,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'no mutator' => [
+        yield 'no mutators specified' => [
             $defaultScenario->forValueForMutators(
                 configMutators: [],
                 inputMutators: '',
@@ -1494,7 +1483,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'mutators from config' => [
+        yield 'configured mutator with ignore rules in normal mode' => [
             $defaultScenario->forValueForMutators(
                 configMutators: [
                     '@default' => false,
@@ -1517,7 +1506,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'noop mutators from config' => [
+        yield 'configured mutator with ignore rules in noop mode' => [
             $defaultScenario->forValueForMutators(
                 configMutators: [
                     '@default' => false,
@@ -1540,7 +1529,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignore source code by regex' => [
+        yield 'single source code ignore pattern for a mutator' => [
             $defaultScenario->forValueForIgnoreSourceCodeByRegex(
                 configMutators: [
                     '@default' => false,
@@ -1552,7 +1541,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'ignore source code by regex with duplicates' => [
+        yield 'duplicate source code ignore patterns for a mutator' => [
             $defaultScenario->forValueForIgnoreSourceCodeByRegex(
                 configMutators: [
                     '@default' => false,
@@ -1569,7 +1558,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'mutators from config & input' => [
+        yield 'mutators specified via CLI with a global ignore pattern in the config' => [
             $defaultScenario->forValueForMutators(
                 configMutators: [
                     '@default' => true,
@@ -1593,7 +1582,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'without any filters' => [
+        yield 'no source filter' => [
             $defaultScenario
                 ->forSourceFilter(
                     sourceFilter: null,
@@ -1601,7 +1590,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'without source files filters' => [
+        yield 'plain filter with two source files' => [
             $defaultScenario
                 ->forSourceFilter(
                     sourceFilter: new PlainFilter([
@@ -1615,7 +1604,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'with git filters' => [
+        yield 'no explicit base branch for the Git diff filter' => [
             $defaultScenario
                 ->forSourceFilter(
                     sourceFilter: new IncompleteGitDiffFilter('AD', null),
@@ -1623,7 +1612,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'source directories resolve against the Infection configuration directory' => [
+        yield 'relative source directory and exclusions in the config' => [
             $defaultScenario
                 ->withSchema(
                     $defaultSchemaBuilder->withSource(
@@ -1644,7 +1633,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'positional classification uses resolved source directories' => [
+        yield 'positional file in a test directory configured as a source directory' => [
             $defaultScenario
                 ->withSchema(
                     $defaultSchemaBuilder->withSource(
@@ -1670,7 +1659,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'positional source paths become a PlainFilter (with deduplication)' => [
+        yield 'duplicate positional source paths' => [
             $defaultScenario
                 ->withInput(
                     $defaultInputBuilder->withSourceFilter(
@@ -1691,7 +1680,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'positional test paths become testFrameworkExtraOptions' => [
+        yield 'positional test paths without other arguments' => [
             $defaultScenario
                 ->withInput(
                     $defaultInputBuilder->withSourceFilter(
@@ -1713,7 +1702,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'positional paths with both source and test paths' => [
+        yield 'mixed positional source and test paths without symbol selectors' => [
             $defaultScenario
                 ->withInput(
                     $defaultInputBuilder->withSourceFilter(
@@ -1741,7 +1730,7 @@ final class ConfigurationFactoryTest extends TestCase
             new SourceSymbolSelector('\App\Billing\calculateInvoiceTotal'),
         ];
 
-        yield 'positional source selectors and function names preserve path filters and test paths' => [
+        yield 'positional test path with class, method and function selectors' => [
             $defaultScenario
                 ->withInput(
                     $defaultInputBuilder->withSourceFilter(
@@ -1778,7 +1767,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'positional test paths with existing testFrameworkExtraArgs throws' => [
+        yield 'positional test paths with extra test framework arguments' => [
             $defaultScenario
                 ->withInput(
                     $defaultInputBuilder
@@ -1792,7 +1781,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'with git filters and base branch' => [
+        yield 'explicit base branch for the Git diff filter' => [
             $defaultScenario
                 ->forSourceFilter(
                     sourceFilter: new IncompleteGitDiffFilter('AD', 'upstream/main'),
@@ -1800,7 +1789,7 @@ final class ConfigurationFactoryTest extends TestCase
                 ),
         ];
 
-        yield 'with project directory input' => [
+        yield 'absolute project directory specified via CLI only' => [
             $defaultScenario->forProjectDirectory(
                 projectDirectoryInput: '/path/to/project',
                 resolvedProjectDirectory: null,
@@ -1808,7 +1797,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'with relative project directory input' => [
+        yield 'relative project directory specified via CLI only' => [
             $defaultScenario->forProjectDirectory(
                 projectDirectoryInput: 'relative-path/to/project',
                 resolvedProjectDirectory: null,
@@ -1816,7 +1805,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'without project directory input and with a resolved project directory' => [
+        yield 'project directory supplied by the provider only' => [
             $defaultScenario->forProjectDirectory(
                 projectDirectoryInput: null,
                 resolvedProjectDirectory: self::DEFAULT_PROJECT_DIRECTORY,
@@ -1824,7 +1813,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'without project directory input nor resolved project directory' => [
+        yield 'no project directory supplied by the provider or via CLI' => [
             $defaultScenario->forProjectDirectory(
                 projectDirectoryInput: null,
                 resolvedProjectDirectory: null,
@@ -1834,7 +1823,7 @@ final class ConfigurationFactoryTest extends TestCase
             ),
         ];
 
-        yield 'with project directory input & resolved project directory' => [
+        yield 'different project directories supplied by the provider and via CLI' => [
             $defaultScenario->forProjectDirectory(
                 projectDirectoryInput: '/path/to/project',
                 resolvedProjectDirectory: self::DEFAULT_PROJECT_DIRECTORY,
@@ -1869,6 +1858,7 @@ final class ConfigurationFactoryTest extends TestCase
                     ->withPhpUnit(new PhpUnit('config/phpunit-dir', '/path/to/config/phpunit'))
                     ->withPhpStan(new PhpStan('config/phpstan-dir', '/path/to/bin/phpstan'))
                     ->withMago(new Mago('config/mago-dir', '/path/to/bin/mago'))
+                    ->withPsalm(new Psalm('config/psalm-dir', '/path/to/bin/psalm'))
                     ->withMutators(['@default' => true])
                     ->withTestFramework('phpunit')
                     ->withBootstrap(__DIR__ . '/../../Fixtures/Files/bootstrap/bootstrap.php')
@@ -1955,6 +1945,7 @@ final class ConfigurationFactoryTest extends TestCase
                     ->withPhpUnit(new PhpUnit('/path/to/config/phpunit-dir', '/path/to/config/phpunit'))
                     ->withPhpStan(new PhpStan('/path/to/config/phpstan-dir', '/path/to/bin/phpstan'))
                     ->withMago(new Mago('/path/to/config/mago-dir', '/path/to/bin/mago'))
+                    ->withPsalm(new Psalm('/path/to/config/psalm-dir', '/path/to/bin/psalm'))
                     ->withMutators([
                         'TrueValue' => new TrueValue(new TrueValueConfig([])),
                     ])
@@ -2055,6 +2046,7 @@ final class ConfigurationFactoryTest extends TestCase
         $fileSystem = $this->createStub(FileSystem::class);
         $fileSystem->method('isReadableFile')->willReturnCallback($isTestPath);
         $fileSystem->method('isReadableDirectory')->willReturnCallback($isTestPath);
+        $fileSystem->method('realPath')->willReturnArgument(0);
 
         return new ConfigurationFactory(
             new TmpDirProvider(),
